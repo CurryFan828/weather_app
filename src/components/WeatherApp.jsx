@@ -5,10 +5,11 @@ import snowy from "../assets/images/snowy.png";
 import loadingGif from "../assets/images/loading.gif";
 import { useState, useEffect, useRef } from "react";
 
-const WeatherApp = () => {
-    const API_KEY = import.meta.env.VITE_WEATHER_API_KEY;
-    const BASE_URL = `https://api.openweathermap.org/data/2.5/weather`;
+// Same-origin API served by the Cloudflare Worker (keeps the API key server-side)
+const WEATHER_URL = "/api/weather";
+const GEO_URL = "/api/geo";
 
+const WeatherApp = () => {
     const [data, setData] = useState({});
     const [location, setLocation] = useState('');
     const [lastLocation, setLastLocation] = useState('New York');
@@ -23,11 +24,11 @@ const WeatherApp = () => {
     useEffect(() => {
         const fetchWeather = async () => {
             setLoading(true);
-            const url = `${BASE_URL}?q=${encodeURIComponent(lastLocation)}&units=${unit}&appid=${API_KEY}`;
+            const url = `${WEATHER_URL}?q=${encodeURIComponent(lastLocation)}&units=${unit}`;
             try {
                 const res = await fetch(url);
                 const weatherData = await res.json();
-                setData(weatherData);
+                setData(res.ok && weatherData.cod === 200 ? weatherData : { notFound: true });
             } catch (err) {
                 console.error(err);
                 setData({ notFound: true });
@@ -48,15 +49,6 @@ const WeatherApp = () => {
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
-    // Debounce helper
-    const debounce = (func, delay) => {
-        let timeoutId;
-        return (...args) => {
-            clearTimeout(timeoutId);
-            timeoutId = setTimeout(() => func(...args), delay);
-        };
-    };
-
     // Fetch city suggestions
     const fetchCitySuggestions = async (query) => {
         const trimmedQuery = query.trim();
@@ -64,19 +56,24 @@ const WeatherApp = () => {
             setCitySuggestions([]);
             return;
         }
-
         try {
-            const geoURL = `https://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(trimmedQuery)}&limit=5&appid=${API_KEY}`;
-            const geoRes = await fetch(geoURL);
+            const geoRes = await fetch(`${GEO_URL}?q=${encodeURIComponent(trimmedQuery)}`);
             const geoData = await geoRes.json();
-            setCitySuggestions(geoData.length > 0 ? geoData : []);
+            setCitySuggestions(Array.isArray(geoData) ? geoData : []);
         } catch (err) {
             console.error(err);
             setCitySuggestions([]);
         }
     };
 
-    const debouncedFetchSuggestions = debounce(fetchCitySuggestions, 300);
+    // Debounce: only call the API once typing pauses for 300ms. The timer lives
+    // in a ref so it survives re-renders (a plain variable would be reset each
+    // render, so every keystroke would trigger its own request).
+    const debounceTimer = useRef(null);
+    const debouncedFetchSuggestions = (query) => {
+        clearTimeout(debounceTimer.current);
+        debounceTimer.current = setTimeout(() => fetchCitySuggestions(query), 300);
+    };
 
     const handleInputChange = (e) => {
         const value = e.target.value;
@@ -100,7 +97,7 @@ const WeatherApp = () => {
         setLoading(true);
 
         try {
-            const weatherURL = `${BASE_URL}?lat=${city.lat}&lon=${city.lon}&units=${unit}&appid=${API_KEY}`;
+            const weatherURL = `${WEATHER_URL}?lat=${city.lat}&lon=${city.lon}&units=${unit}`;
             const res = await fetch(weatherURL);
             const weatherData = await res.json();
 

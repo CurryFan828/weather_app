@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "weather-app",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-11",
+  "observability": { "enabled": true },
+
+  // The Vite build output (only the built site, nothing else is public)
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+
+  "routes": [
+    { "pattern": "weather-app.isaacstanek.com", "custom_domain": true }
+  ]
+
+  // Secrets (set with `npx wrangler secret put`, never committed):
+  //   WEATHER_API_KEY  - OpenWeatherMap API key
+}

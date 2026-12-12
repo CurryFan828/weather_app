@@ -25,3 +25,7 @@ dist-ssr
 
 # env files
 .env
+# Cloudflare
+.wrangler
+.dev.vars*
+!.dev.vars.example
