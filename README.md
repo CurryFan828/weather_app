@@ -3,7 +3,7 @@
 A small React + Vite weather app: search any city and see the current
 conditions, temperature (°C / °F), humidity and wind.
 
-**Live:** https://weather-app.isaacstanek.com
+**Live:** https://weatherapp.isaacstanek.com
 
 ## How it works
 

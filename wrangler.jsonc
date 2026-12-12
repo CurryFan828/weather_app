@@ -14,7 +14,7 @@
   },
 
   "routes": [
-    { "pattern": "weather-app.isaacstanek.com", "custom_domain": true }
+    { "pattern": "weatherapp.isaacstanek.com", "custom_domain": true }
   ]
 
   // Secrets (set with `npx wrangler secret put`, never committed):
